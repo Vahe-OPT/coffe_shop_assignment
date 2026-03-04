@@ -1,86 +1,43 @@
 import express from "express";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import coffeeRoutes from "./routes/coffee.routes.js";
+import { notFound } from "./middleware/notFound.js";
+import { errorHandler } from "./middleware/errorHandler.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const envPath = path.join(__dirname, ".env");
+
+if (fs.existsSync(envPath)) {
+  const envFile = fs.readFileSync(envPath, "utf-8");
+
+  for (const line of envFile.split("\n")) {
+    const trimmedLine = line.trim();
+
+    if (!trimmedLine || trimmedLine.startsWith("#")) {
+      continue;
+    }
+
+    const [key, ...valueParts] = trimmedLine.split("=");
+
+    if (key && process.env[key] === undefined) {
+      process.env[key] = valueParts.join("=").trim();
+    }
+  }
+}
+
 const app = express();
-const PORT = 3000;
-app.use(express.json())
+const PORT = process.env.PORT || 3000;
 
-let menu = [
-  { id: 1, name: "Espresso", price: 3.0 },
-  { id: 2, name: "Latte", price: 4.5 },
-  { id: 3, name: "Americano", price: 6 },
-];
+app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
 
-app.get("/menu", (req, res) => {
-  res.status(200).json(menu);
-});
+app.use("/menu", coffeeRoutes);
 
-app.get("/menu/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const coffee = menu.find((item) => item.id === id);
-
-  if (!coffee) {
-    return res.status(404).json({ message: "Coffee not found" });
-  }
-  res.status(200).json(coffee);
-});
-
-app.post("/menu", (req, res) => {
-  let { name, price } = req.body;
-  if (!name) {
-    return res.status(400).json({ message: "Name is required" });
-  }
-  const nextId =
-    menu.length > 0 ? Math.max(...menu.map((coffee) => coffee.id)) + 1 : 1;
-  const newCoffee = {
-    id: nextId,
-    name,
-    price,
-  };
-
-  menu.push(newCoffee);
-  res.status(201).json(newCoffee);
-});
-
-app.put("/menu/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const coffee = menu.find((item) => item.id === id);
-
-  if (!coffee) {
-    return res.status(404).json({ message: "Coffee is missign" });
-  }
-
-  const { name, price } = req.body;
-
-  coffee.name = name;
-  coffee.price = price;
-  res.status(200).json(coffee);
-});
-
-app.patch("/menu/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const coffee = menu.find((item) => item.id === id);
-
-  if (!coffee) {
-    return res.status(404).json({ message: "Coffee is missing!" });
-  }
-  coffee.price = req.body.price;
-  res.status(200).json(coffee);
-});
-
-app.delete("/menu/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const index = menu.findIndex((coffee) => coffee.id === id);
-  if (index === -1) {
-    return res.status(404).json({ message: "Coffee not found" });
-  }
-  const deletedCoffee = menu[index];
-  menu.splice(index, 1);
-  res.status(200).json(deletedCoffee);
-});
-
-app.use((req, res) => {
-  res.status(404).json({ message: "Route doesnt exist" });
-});
+app.use(notFound);
+app.use(errorHandler);
 
 app.listen(PORT, () => {
-  console.log(`Coffee Shop API is running on port http://localhost:${PORT}`);
+  console.log(`Coffee Shop API is running on http://localhost:${PORT}`);
 });

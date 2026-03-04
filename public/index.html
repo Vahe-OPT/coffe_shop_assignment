@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Coffee Shop Live Menu</title>
+  </head>
+  <body>
+    <main>
+      <h1>Live Menu</h1>
+      <p class="muted">This page reads directly from the API.</p>
+
+      <section class="card">
+        <ul id="menu-list">
+          <li>Loading menu...</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      async function loadMenu() {
+        const list = document.getElementById("menu-list");
+
+        try {
+          const response = await fetch("/menu");
+          const coffees = await response.json();
+
+          if (!Array.isArray(coffees) || coffees.length === 0) {
+            list.innerHTML = "<li>No drinks available right now.</li>";
+            return;
+          }
+
+          list.innerHTML = coffees
+            .map(
+              (coffee) =>
+                `<li><span>${coffee.name}</span><strong>$${Number(coffee.price).toFixed(2)}</strong></li>`,
+            )
+            .join("");
+        } catch (error) {
+          list.innerHTML = "<li>Menu is unavailable right now.</li>";
+        }
+      }
+
+      loadMenu();
+    </script>
+  </body>
+</html>
